@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>クラス暗記クイズ</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+    background: #f5f1ea;
+    color: #3a3a3a;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+  }
+  #app {
+    width: 100%;
+    max-width: 480px;
+    padding: 20px 16px 40px;
+  }
+  h1 {
+    font-size: 20px;
+    text-align: center;
+    margin: 8px 0 4px;
+    letter-spacing: 0.05em;
+  }
+  .subtitle {
+    text-align: center;
+    font-size: 12px;
+    color: #999;
+    margin-bottom: 24px;
+  }
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 16px;
+    margin: 10px 0;
+    border: none;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: bold;
+    font-family: inherit;
+    cursor: pointer;
+    background: #fff;
+    color: #3a3a3a;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    transition: transform 0.1s;
+    text-align: center;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: #5a8f7b; color: #fff; }
+  .btn-sub { background: #e8e2d8; }
+  .btn-small {
+    padding: 10px 18px;
+    font-size: 14px;
+    width: auto;
+    display: inline-block;
+  }
+
+  /* クイズ画面 */
+  .progress {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    color: #888;
+    margin-bottom: 12px;
+  }
+  .progress-bar {
+    height: 6px;
+    background: #e0d9cc;
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: #5a8f7b;
+    border-radius: 3px;
+    transition: width 0.3s;
+  }
+  .question-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 20px 16px;
+    text-align: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    margin-bottom: 16px;
+  }
+  .question-label {
+    font-size: 12px;
+    color: #999;
+    margin-bottom: 8px;
+  }
+  .question-text {
+    font-size: 22px;
+    font-weight: bold;
+    line-height: 1.5;
+  }
+  .question-card svg {
+    display: block;
+    margin: 4px auto 0;
+    max-height: 34vh;
+    width: auto;
+  }
+  .choice {
+    display: block;
+    width: 100%;
+    padding: 14px 16px;
+    margin: 8px 0;
+    border: 2px solid transparent;
+    border-radius: 14px;
+    font-size: 15px;
+    font-weight: bold;
+    font-family: inherit;
+    cursor: pointer;
+    background: #fff;
+    color: #3a3a3a;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    text-align: left;
+    line-height: 1.4;
+  }
+  .choice:active { transform: scale(0.98); }
+  .choice.correct { border-color: #4caf50; background: #e8f5e9; }
+  .choice.wrong { border-color: #e57373; background: #ffebee; }
+  .choice.dimmed { opacity: 0.45; }
+  .choice .color-dot {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    margin-right: 8px;
+    vertical-align: -1px;
+    border: 1px solid rgba(0,0,0,0.15);
+  }
+
+  .feedback {
+    text-align: center;
+    margin: 14px 0;
+    min-height: 60px;
+  }
+  .feedback .mark { font-size: 30px; font-weight: bold; }
+  .feedback .mark.ok { color: #4caf50; }
+  .feedback .mark.ng { color: #e57373; }
+  .feedback .detail {
+    font-size: 14px;
+    color: #666;
+    margin-top: 6px;
+    line-height: 1.6;
+  }
+
+  /* 結果画面 */
+  .result-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 32px 20px;
+    text-align: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    margin-bottom: 20px;
+  }
+  .result-score {
+    font-size: 44px;
+    font-weight: bold;
+    color: #5a8f7b;
+    margin: 10px 0;
+  }
+  .result-msg { font-size: 15px; color: #666; }
+  .wrong-list {
+    background: #fff;
+    border-radius: 14px;
+    padding: 16px;
+    margin: 16px 0;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    font-size: 14px;
+  }
+  .wrong-list h3 { font-size: 14px; color: #e57373; margin-bottom: 10px; }
+  .wrong-list div { padding: 6px 0; border-bottom: 1px dashed #eee; line-height: 1.5; }
+  .wrong-list div:last-child { border-bottom: none; }
+
+  /* 一覧表 */
+  .sheet-figure {
+    background: #fff;
+    border-radius: 16px;
+    padding: 16px 8px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    margin-bottom: 12px;
+    text-align: center;
+  }
+  .sheet-figure svg { max-height: 50vh; width: auto; }
+  .class-card {
+    border-radius: 14px;
+    padding: 16px;
+    margin: 12px 0;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+  }
+  .class-card h3 { font-size: 16px; margin-bottom: 8px; }
+  .class-card .zone { font-size: 12px; opacity: 0.75; margin-bottom: 8px; }
+  .class-card ul { list-style: none; }
+  .class-card li {
+    display: inline-block;
+    background: rgba(255,255,255,0.7);
+    border-radius: 8px;
+    padding: 5px 12px;
+    margin: 3px 4px 3px 0;
+    font-size: 14px;
+    font-weight: bold;
+  }
+  .back-row { text-align: center; margin-top: 20px; }
+  .badge {
+    display: inline-block;
+    background: #e57373;
+    color: #fff;
+    border-radius: 10px;
+    font-size: 12px;
+    padding: 2px 8px;
+    margin-left: 6px;
+    vertical-align: 2px;
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+// ===== 出題データ =====
+const CLASSES = [
+  {
+    id: "kogao",
+    name: "小顔バストUPクラス",
+    color: "#aed6e8",      // 薄い青
+    textColor: "#2c5d73",
+    zone: "薄い青:頭蓋骨〜肋骨5本目まで+腕全部",
+    parts: ["肩甲骨", "頭の位置", "上部胸郭"]
+  },
+  {
+    id: "inner",
+    name: "呼吸でインナー(膣)強化クラス",
+    color: "#7b8fc9",      // 濃い青
+    textColor: "#1f2a55",
+    zone: "濃い青:肋骨6本目〜骨盤の上あたりまで",
+    parts: ["横隔膜", "骨盤底筋", "骨盤のポジション"]
+  },
+  {
+    id: "momojiri",
+    name: "桃尻クラス",
+    color: "#f2a661",      // オレンジ
+    textColor: "#7a4310",
+    zone: "オレンジ:骨盤の下半分あたり",
+    parts: ["股関節"]
+  },
+  {
+    id: "bikyaku",
+    name: "美尻美脚クラス",
+    color: "#e8dc7a",      // 黄色
+    textColor: "#6b6212",
+    zone: "黄色:両足全体",
+    parts: ["足部のアーチ", "下肢の運動連鎖"]
+  }
+];
+
+// 部位 → クラスの逆引き
+const ALL_PARTS = [];
+CLASSES.forEach(c => c.parts.forEach(p => ALL_PARTS.push({ part: p, classId: c.id })));
+
+const app = document.getElementById("app");
+let state = {};
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function classById(id) { return CLASSES.find(c => c.id === id); }
+function getWrongPool() {
+  try { return JSON.parse(localStorage.getItem("wrongPool") || "[]"); } catch(e) { return []; }
+}
+function saveWrongPool(pool) {
+  localStorage.setItem("wrongPool", JSON.stringify(pool));
+}
+
+// ===== 骨格図SVG =====
+// highlightId: null = 全色表示 / クラスid = その範囲だけ色付け(他はグレー)
+function skeletonSVG(highlightId, height) {
+  function zoneStyle(id, baseColor) {
+    if (!highlightId) return { fill: baseColor, op: 0.55 };
+    if (highlightId === id) return { fill: baseColor, op: 0.7 };
+    return { fill: "#bbbbbb", op: 0.12 };
+  }
+  const z1 = zoneStyle("kogao",    CLASSES[0].color);
+  const z2 = zoneStyle("inner",    CLASSES[1].color);
+  const z3 = zoneStyle("momojiri", CLASSES[2].color);
+  const z4 = zoneStyle("bikyaku",  CLASSES[3].color);
+  const bone = "#9a8f78";
+  const boneFill = "#d8cfba";
+
+  // 肋骨(8本:5本目までが薄い青、6本目からが濃い青)
+  let ribs = "";
+  const ribRx = [15, 19, 23, 25, 26, 25, 22, 18];
+  for (let i = 0; i < 8; i++) {
+    ribs += `<ellipse cx="100" cy="${64 + i * 8}" rx="${ribRx[i]}" ry="5.5" fill="none" stroke="${bone}" stroke-width="2.2"/>`;
+  }
+
+  return `
+  <svg viewBox="0 0 200 410" xmlns="http://www.w3.org/2000/svg" ${height ? `style="height:${height}"` : ""}>
+    <!-- ===== 色分けゾーン(下層) ===== -->
+    <!-- 1 薄い青:頭〜肋骨5本目+両腕 -->
+    <g fill="${z1.fill}" opacity="${z1.op}">
+      <circle cx="100" cy="27" r="23"/>
+      <rect x="66" y="48" width="68" height="55" rx="12"/>
+      <line x1="70" y1="60" x2="50" y2="172" stroke="${z1.fill}" stroke-width="24" stroke-linecap="round"/>
+      <line x1="130" y1="60" x2="150" y2="172" stroke="${z1.fill}" stroke-width="24" stroke-linecap="round"/>
+    </g>
+    <!-- 2 濃い青:肋骨6本目〜骨盤の上 -->
+    <rect x="68" y="103" width="64" height="80" rx="12" fill="${z2.fill}" opacity="${z2.op}"/>
+    <!-- 3 オレンジ:骨盤の下半分 -->
+    <rect x="64" y="183" width="72" height="36" rx="14" fill="${z3.fill}" opacity="${z3.op}"/>
+    <!-- 4 黄色:両足全体 -->
+    <g opacity="${z4.op}">
+      <line x1="86" y1="222" x2="79" y2="390" stroke="${z4.fill}" stroke-width="27" stroke-linecap="round"/>
+      <line x1="114" y1="222" x2="121" y2="390" stroke="${z4.fill}" stroke-width="27" stroke-linecap="round"/>
+    </g>
+
+    <!-- ===== 骨格(上層) ===== -->
+    <!-- 頭蓋骨 -->
+    <circle cx="100" cy="25" r="16" fill="${boneFill}" stroke="${bone}" stroke-width="2"/>
+    <rect x="92" y="37" width="16" height="10" rx="4" fill="${boneFill}" stroke="${bone}" stroke-width="1.5"/>
+    <!-- 背骨 -->
+    <line x1="100" y1="47" x2="100" y2="196" stroke="${bone}" stroke-width="5"/>
+    <!-- 鎖骨 -->
+    <line x1="76" y1="57" x2="124" y2="57" stroke="${bone}" stroke-width="3"/>
+    <!-- 肋骨 -->
+    ${ribs}
+    <!-- 腕(左右) -->
+    <g stroke="${bone}" stroke-width="4" stroke-linecap="round">
+      <line x1="72" y1="60" x2="61" y2="116"/>
+      <line x1="61" y1="116" x2="52" y2="166"/>
+      <line x1="128" y1="60" x2="139" y2="116"/>
+      <line x1="139" y1="116" x2="148" y2="166"/>
+    </g>
+    <circle cx="50" cy="174" r="6" fill="${boneFill}" stroke="${bone}" stroke-width="2"/>
+    <circle cx="150" cy="174" r="6" fill="${boneFill}" stroke="${bone}" stroke-width="2"/>
+    <!-- 骨盤 -->
+    <ellipse cx="84" cy="180" rx="15" ry="17" fill="${boneFill}" stroke="${bone}" stroke-width="2"/>
+    <ellipse cx="116" cy="180" rx="15" ry="17" fill="${boneFill}" stroke="${bone}" stroke-width="2"/>
+    <path d="M86,196 L114,196 L106,214 L94,214 Z" fill="${boneFill}" stroke="${bone}" stroke-width="2"/>
+    <!-- 脚(左右) -->
+    <g stroke="${bone}" stroke-width="4.5" stroke-linecap="round">
+      <line x1="88" y1="216" x2="84" y2="298"/>
+      <line x1="84" y1="304" x2="80" y2="382"/>
+      <line x1="112" y1="216" x2="116" y2="298"/>
+      <line x1="116" y1="304" x2="120" y2="382"/>
+    </g>
+    <circle cx="84" cy="301" r="5" fill="${boneFill}" stroke="${bone}" stroke-width="2"/>
+    <circle cx="116" cy="301" r="5" fill="${boneFill}" stroke="${bone}" stroke-width="2"/>
+    <!-- 足 -->
+    <ellipse cx="74" cy="390" rx="10" ry="5" fill="${boneFill}" stroke="${bone}" stroke-width="2"/>
+    <ellipse cx="126" cy="390" rx="10" ry="5" fill="${boneFill}" stroke="${bone}" stroke-width="2"/>
+  </svg>`;
+}
+
+// ===== 問題生成 =====
+// type A: 部位を見てクラスを選ぶ
+function makeQuestionA(item) {
+  return {
+    type: "A",
+    key: "A:" + item.part,
+    label: "この部位はどのクラス?",
+    text: item.part,
+    choices: shuffle(CLASSES.map(c => ({ id: c.id, label: c.name, color: c.color }))),
+    answerId: item.classId,
+    explain: () => {
+      const c = classById(item.classId);
+      return `「${item.part}」は ${c.name}(${c.zone})`;
+    }
+  };
+}
+// type B: クラスを見て含まれる部位を選ぶ
+function makeQuestionB(item) {
+  const c = classById(item.classId);
+  const others = shuffle(ALL_PARTS.filter(p => p.classId !== item.classId)).slice(0, 3);
+  const choices = shuffle([
+    { id: "correct", label: item.part },
+    ...others.map((o, i) => ({ id: "wrong" + i, label: o.part }))
+  ]);
+  return {
+    type: "B",
+    key: "B:" + item.part,
+    label: "このクラスに含まれる部位は?",
+    text: c.name,
+    headerColor: c.color,
+    choices: choices,
+    answerId: "correct",
+    explain: () => `${c.name} の部位:${c.parts.join("、")}`
+  };
+}
+// type C: 骨格図の光っている範囲のクラスを選ぶ
+function makeQuestionC(cls) {
+  return {
+    type: "C",
+    key: "C:" + cls.id,
+    label: "色が付いている範囲はどのクラス?",
+    text: "",
+    svg: skeletonSVG(cls.id),
+    choices: shuffle(CLASSES.map(c => ({ id: c.id, label: c.name }))),
+    answerId: cls.id,
+    explain: () => `この範囲は ${cls.name}(${cls.zone})/部位:${cls.parts.join("、")}`
+  };
+}
+
+function buildQuiz(mode) {
+  let questions = [];
+  if (mode === "A") {
+    questions = shuffle(ALL_PARTS).map(makeQuestionA);
+  } else if (mode === "B") {
+    questions = shuffle(ALL_PARTS).map(makeQuestionB);
+  } else if (mode === "C") {
+    questions = shuffle(CLASSES).map(makeQuestionC);
+  } else if (mode === "MIX") {
+    questions = shuffle(
+      ALL_PARTS.map(makeQuestionA)
+        .concat(ALL_PARTS.map(makeQuestionB))
+        .concat(CLASSES.map(makeQuestionC))
+    );
+  } else if (mode === "REVIEW") {
+    const pool = getWrongPool();
+    questions = shuffle(
+      ALL_PARTS.map(item => pool.indexOf("A:" + item.part) >= 0 ? makeQuestionA(item) : null)
+        .concat(ALL_PARTS.map(item => pool.indexOf("B:" + item.part) >= 0 ? makeQuestionB(item) : null))
+        .concat(CLASSES.map(cls => pool.indexOf("C:" + cls.id) >= 0 ? makeQuestionC(cls) : null))
+        .filter(q => q !== null)
+    );
+  }
+  return questions;
+}
+
+// ===== 画面描画 =====
+function showHome() {
+  const wrongCount = getWrongPool().length;
+  app.innerHTML = `
+    <h1>🦴 クラス暗記クイズ</h1>
+    <div class="subtitle">部位とクラスの対応を覚えよう</div>
+    <button class="btn btn-primary" onclick="startQuiz('A')">部位 → クラスを当てる</button>
+    <button class="btn btn-primary" onclick="startQuiz('B')">クラス → 部位を当てる</button>
+    <button class="btn btn-primary" onclick="startQuiz('C')">🦴 骨格図 → クラスを当てる</button>
+    <button class="btn btn-primary" onclick="startQuiz('MIX')">ミックス(全20問)</button>
+    <button class="btn btn-sub" onclick="startQuiz('REVIEW')" ${wrongCount === 0 ? "disabled style='opacity:0.4'" : ""}>
+      間違えた問題だけ復習${wrongCount > 0 ? `<span class="badge">${wrongCount}</span>` : ""}
+    </button>
+    <button class="btn btn-sub" onclick="showSheet()">📖 一覧表で確認</button>
+  `;
+}
+
+function startQuiz(mode) {
+  const questions = buildQuiz(mode);
+  if (questions.length === 0) { showHome(); return; }
+  state = { mode, questions, index: 0, correct: 0, wrongs: [], answered: false };
+  showQuestion();
+}
+
+function showQuestion() {
+  const q = state.questions[state.index];
+  const total = state.questions.length;
+  const pct = (state.index / total) * 100;
+  app.innerHTML = `
+    <div class="progress">
+      <span>第 ${state.index + 1} 問 / ${total} 問</span>
+      <span>正解 ${state.correct}</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    <div class="question-card" ${q.headerColor ? `style="background:${q.headerColor}"` : ""}>
+      <div class="question-label">${q.label}</div>
+      ${q.text ? `<div class="question-text">${q.text}</div>` : ""}
+      ${q.svg || ""}
+    </div>
+    <div id="choices">
+      ${q.choices.map((c, i) => `
+        <button class="choice" id="choice-${i}" onclick="answer(${i})">
+          ${c.color ? `<span class="color-dot" style="background:${c.color}"></span>` : ""}${c.label}
+        </button>`).join("")}
+    </div>
+    <div class="feedback" id="feedback"></div>
+  `;
+}
+
+function answer(i) {
+  if (state.answered) return;
+  state.answered = true;
+  const q = state.questions[state.index];
+  const chosen = q.choices[i];
+  const isCorrect = chosen.id === q.answerId;
+
+  q.choices.forEach((c, idx) => {
+    const el = document.getElementById("choice-" + idx);
+    if (c.id === q.answerId) el.classList.add("correct");
+    else if (idx === i) el.classList.add("wrong");
+    else el.classList.add("dimmed");
+  });
+
+  const pool = getWrongPool();
+  if (isCorrect) {
+    state.correct++;
+    const idx = pool.indexOf(q.key);
+    if (idx >= 0) { pool.splice(idx, 1); saveWrongPool(pool); }
+  } else {
+    state.wrongs.push(q);
+    if (pool.indexOf(q.key) < 0) { pool.push(q.key); saveWrongPool(pool); }
+  }
+
+  document.getElementById("feedback").innerHTML = `
+    <div class="mark ${isCorrect ? "ok" : "ng"}">${isCorrect ? "⭕ 正解!" : "❌ ざんねん"}</div>
+    <div class="detail">${q.explain()}</div>
+    <button class="btn btn-primary btn-small" onclick="next()" style="margin-top:12px">
+      ${state.index + 1 < state.questions.length ? "次の問題 ▶" : "結果を見る 🏁"}
+    </button>
+  `;
+  document.getElementById("feedback").scrollIntoView({ behavior: "smooth", block: "end" });
+}
+
+function next() {
+  state.index++;
+  state.answered = false;
+  if (state.index < state.questions.length) showQuestion();
+  else showResult();
+}
+
+function showResult() {
+  const total = state.questions.length;
+  const score = state.correct;
+  const rate = Math.round((score / total) * 100);
+  let msg;
+  if (rate === 100) msg = "🎉 パーフェクト!完璧に覚えてます!";
+  else if (rate >= 80) msg = "✨ あと少し!間違えた所だけ復習しよう";
+  else if (rate >= 50) msg = "💪 いい調子!繰り返せば覚えられます";
+  else msg = "📖 まずは一覧表で確認してから再挑戦!";
+
+  app.innerHTML = `
+    <h1>結果発表</h1>
+    <div class="result-card">
+      <div class="result-score">${score} / ${total}</div>
+      <div class="result-msg">${msg}</div>
+    </div>
+    ${state.wrongs.length > 0 ? `
+      <div class="wrong-list">
+        <h3>間違えた問題</h3>
+        ${state.wrongs.map(q => `<div>${q.explain()}</div>`).join("")}
+      </div>` : ""}
+    <button class="btn btn-primary" onclick="startQuiz('${state.mode}')">もう一度挑戦</button>
+    ${state.wrongs.length > 0 ? `<button class="btn btn-sub" onclick="startQuiz('REVIEW')">間違えた問題だけ復習</button>` : ""}
+    <button class="btn btn-sub" onclick="showHome()">ホームに戻る</button>
+  `;
+}
+
+function showSheet() {
+  app.innerHTML = `
+    <h1>📖 一覧表</h1>
+    <div class="subtitle">色分けとクラスの対応</div>
+    <div class="sheet-figure">${skeletonSVG(null, "46vh")}</div>
+    ${CLASSES.map(c => `
+      <div class="class-card" style="background:${c.color}; color:${c.textColor}">
+        <h3>${c.name}</h3>
+        <div class="zone">${c.zone}</div>
+        <ul>${c.parts.map(p => `<li>${p}</li>`).join("")}</ul>
+      </div>`).join("")}
+    <div class="back-row">
+      <button class="btn btn-primary btn-small" onclick="showHome()">ホームに戻る</button>
+    </div>
+  `;
+}
+
+showHome();
+</script>
+</body>
+</html>
